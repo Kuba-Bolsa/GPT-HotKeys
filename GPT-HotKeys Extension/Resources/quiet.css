@@ -1,0 +1,21 @@
+/* Only during an extension-owned operation. Opacity preserves layout/ARIA. */
+html[data-model-switcher-quiet] [role="menu"]:has([role="slider"]):has([role="menuitemradio"]) {
+  opacity: 0 !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+html[data-model-switcher-quiet] [role="menu"]:has([role="slider"]):has([role="menuitemradio"]) * {
+  pointer-events: none !important;
+}
+html[data-model-switcher-quiet] [data-model-switcher-frozen] {
+  width: var(--model-switcher-frozen-width) !important;
+  min-width: var(--model-switcher-frozen-width) !important;
+  max-width: var(--model-switcher-frozen-width) !important;
+}
+html[data-model-switcher-quiet] [data-model-switcher-frozen] button {
+  opacity: 0 !important;
+  transition: none !important;
+}
+html:not([data-model-switcher-quiet]) [data-model-switcher-preview] {
+  display: none !important;
+}

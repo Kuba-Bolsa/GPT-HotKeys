@@ -1,0 +1,145 @@
+
+:root {
+    color-scheme: light dark;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    --secondary: rgba(0, 0, 0, 0.55);
+    --accent: #007aff;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --secondary: rgba(255, 255, 255, 0.55);
+        --accent: #0a84ff;
+    }
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    cursor: default;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px;
+    text-align: center;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 420px;
+}
+
+.app-icon {
+    object-fit: contain;
+    margin-bottom: 16px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+}
+
+.description {
+    margin: 8px 0 0;
+    font-size: 15px;
+    color: var(--secondary);
+}
+
+.tagline {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--secondary);
+}
+
+.extension-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 30px;
+    width: 100%;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #8e8e93;
+}
+
+.status.state-on .status-dot {
+    background: #34c759;
+}
+
+.status.state-off .status-dot {
+    background: #ff453a;
+}
+
+body:not(.state-on, .state-off) :is(.state-on, .state-off) {
+    display: none;
+}
+
+body.state-on :is(.state-off, .state-unknown) {
+    display: none;
+}
+
+body.state-off :is(.state-on, .state-unknown) {
+    display: none;
+}
+
+button {
+    appearance: none;
+    border: none;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #ffffff;
+    padding: 9px 18px;
+    min-width: 230px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.06);
+}
+
+button:active {
+    filter: brightness(0.9);
+}
+
+button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--secondary);
+}

@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "GPT Hot Keys",
+  "description": "Local keyboard shortcuts for the ChatGPT model picker",
+  "version": "1.0.0",
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "64": "icon-64.png",
+    "128": "icon-128.png",
+    "256": "icon-256.png",
+    "512": "icon-512.png"
+  },
+  "permissions": [
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ],
+  "action": {
+    "default_title": "GPT Hot Keys",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "64": "icon-64.png"
+    },
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "levels.js",
+        "adapter.js",
+        "presentation.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "css": [
+        "quiet.css"
+      ]
+    }
+  ],
+  "background": {
+    "scripts": [
+      "scan-storage.js",
+      "background.js"
+    ],
+    "persistent": false
+  }
+}

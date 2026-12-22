@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Model Switcher</title><link rel="stylesheet" href="popup.css"></head>
+<body><header><h1>Model Switcher</h1><p id="status" role="status">Waiting for catalog…</p></header>
+<div id="catalog-info"></div>
+<main id="bindings"></main>
+<div class="actions"><button id="add">+ Add shortcut</button><button id="scan">Rescan models</button></div>
+<details id="diagnostics" hidden><summary>Scan diagnostics</summary><textarea id="diagnostic-text" readonly aria-label="Scan diagnostics" rows="8"></textarea></details>
+<p class="hint">Shortcuts apply only on chatgpt.com. Click a shortcut field and press your combination. Model discovery does not open the model picker.</p>
+<script src="scan-storage.js"></script><script src="levels.js"></script><script src="popup.js"></script></body></html>

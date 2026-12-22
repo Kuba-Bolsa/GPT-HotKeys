@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.app
+*.dSYM
+*.ipa
+
+# Node.js
+node_modules/
+coverage/
+
+# Temporary files
+*.tmp
+*.backup
+
+# Python
+.venv/
+__pycache__/
+*.pyc
