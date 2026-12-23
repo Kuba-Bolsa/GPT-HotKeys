@@ -6,7 +6,7 @@ MOCK="""<div data-composer-model-picker><button data-composer-navigation-target=
 <script>
 const db={bindings:[{key:'C:S:::Digit1',model:'GPT-6.2 Sol',effort:'medium'},{key:'C:S:::Digit2',model:'GPT-6.3 Astra',effort:'high'}]};
 const listeners=[];
-window.browser={storage:{local:{get:async()=>({...db}),set:async obj=>{let changes={};for(const k in obj){changes[k]={newValue:obj[k]};db[k]=obj[k];}listeners.forEach(f=>f(changes,'local'));}},onChanged:{addListener:f=>listeners.push(f)}},runtime:{onMessage:{addListener:()=>{}},sendMessage:async msg=>{Object.assign(db,msg.data);return {ok:true,catalogSaved:true,statusSaved:true,diagnosticSaved:true};}}};
+window.browser={storage:{local:{get:async()=>({...db}),set:async obj=>{let changes={};for(const k in obj){changes[k]={newValue:obj[k]};db[k]=obj[k];}listeners.forEach(f=>f(changes,'local'));}},onChanged:{addListener:f=>listeners.push(f)}},runtime:{onMessage:{addListener:f=>window.getScan=f},sendMessage:async msg=>{if(msg.type==='model-switcher-switch-react')return {ok:false,stage:'unsupported',changed:false,error:'React switching unavailable'};if(msg.type==='model-switcher-read-react')return {ok:true,models:db.catalog.models,selected:{versionId:model,slug:model,thinkingEffort:models[model][value]}};Object.assign(db,msg.data);return {ok:true,catalogSaved:true,statusSaved:true,diagnosticSaved:true};}}};
 const models={'GPT-6.2 Sol':['instant','medium','high','max'],'GPT-6.3 Astra':['light','medium','high','extra_high','max'],'GPT-6.1 Terra':['medium','high']};
 const names={instant:'Natychmiast',light:'Lekki',medium:'Średni',high:'Wysoki',extra_high:'Bardzo wysoki',max:'Maks.'};
 let model='GPT-6.2 Sol',value=1;
@@ -31,18 +31,33 @@ with sync_playwright() as p:
     page.goto('https://chatgpt.com/')
     page.add_script_tag(path=str(ROOT/'adapter.js'))
     page.add_script_tag(path=str(ROOT/'levels.js'))
-    page.add_script_tag(content=(ROOT/'content.js').read_text().replace('scanMemory.catalog=catalog;queueReactScan();','scanMemory.catalog=catalog;queueDOMScan();').replace('void apply(b);','void applyDOM(b);'))
+    page.add_script_tag(path=str(ROOT/'banner-assets.js'))
+    page.add_script_tag(content=(ROOT/'content.js').read_text().replace('scanMemory.catalog=catalog;queueReactScan();','scanMemory.catalog=catalog;queueDOMScan();'))
     page.wait_for_function("db.catalog && db.catalog.models.length===3",timeout=30000)
     assert page.evaluate("model")=='GPT-6.2 Sol'
     assert page.evaluate("value")==1
     assert page.evaluate("db.catalog.models.map(m=>m.levels.length)")==[4,5,2]
     assert page.locator('#draft').input_value()=='Draft message'
+    page.evaluate("""async () => {
+        for (const m of db.catalog.models) {
+            m.id=m.name;
+            for (const l of m.levels) {
+                l.slug=m.name;
+                l.thinkingEffort=l.effort;
+                l.available=true;
+            }
+        }
+        await browser.storage.local.set({catalog:db.catalog});
+    }""")
     page.locator('#draft').focus()
     page.keyboard.press('Control+Shift+2')
     page.wait_for_function("model==='GPT-6.3 Astra' && value===2 && menu.hidden")
+    page.wait_for_function("async () => (await getScan({type:'model-switcher-current-scan'})).lastShortcut?.running===false")
+    assert page.evaluate("async () => (await getScan({type:'model-switcher-current-scan'})).lastShortcut.fallback.verification")=='committed React'
     assert page.evaluate("document.activeElement.id")=='draft'
     page.keyboard.press('Control+Shift+1')
     page.wait_for_function("model==='GPT-6.2 Sol' && value===1 && menu.hidden")
+    page.wait_for_function("async () => (await getScan({type:'model-switcher-current-scan'})).lastShortcut?.running===false")
     assert page.locator('#draft').input_value()=='Draft message'
     print('PASS: scan, all levels, restoration, both shortcuts, draft and focus.')
     browser.close()

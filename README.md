@@ -6,22 +6,17 @@ Switch ChatGPT models and reasoning levels instantly using custom keyboard short
 
 ![Platform](https://img.shields.io/badge/platform-macOS-black)
 ![Browser](https://img.shields.io/badge/browser-Safari-006CFF)
-![Version](https://img.shields.io/badge/version-0.3.3-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-
-## Overview
-
-GPT Hot Keys is a lightweight Safari extension designed for people who frequently switch between ChatGPT models and reasoning levels.
-
-Instead of navigating through model selection menus, assign your favorite configurations to keyboard shortcuts and switch between them without interrupting your workflow.
 
 ## Features
 
 - **Custom keyboard shortcuts** — assign shortcuts to individual models and reasoning levels.
+- **Adaptive reasoning slider** — choose from the available levels for each model, in a light or dark glass-style settings panel.
 - **Instant switching** — change models without manually opening the model picker.
 - **Automatic model discovery** — detect available models and reasoning configurations directly from ChatGPT.
 - **Language-independent operation** — designed to work regardless of the ChatGPT interface language.
-- **Invisible operation** — minimize visible interface changes while switching models.
+- **Non-disruptive switching** — a brief centered confirmation displays the new model and reasoning level after a verified change, without opening the model picker in the direct path.
 - **Automatic fallback** — use DOM-based interaction if direct model switching fails.
 - **Focus preservation** — keep your current draft and typing focus.
 - **Persistent preferences** — save your shortcut configurations locally.
@@ -72,9 +67,13 @@ open GPT-HotKeys.xcodeproj
 
 1. Open ChatGPT in Safari.
 2. Click the GPT Hot Keys extension icon.
-3. Scan the available models and reasoning levels.
-4. Configure your preferred keyboard shortcuts.
-5. Return to ChatGPT and start using your shortcuts.
+3. Wait for automatic model discovery or click **Rescan** next to the scan status.
+4. Click **Add shortcut**, then click the shortcut field and press your preferred key combination.
+5. Choose a model and use the reasoning slider to select one of its available reasoning levels. The slider updates when the model changes and is disabled until a model is selected.
+6. Changes are saved automatically. Use the trash icon to remove a shortcut.
+7. Return to ChatGPT and use your shortcuts.
+
+The configuration interface uses English labels. Model names originate from ChatGPT; the extension retains the original catalog data for language-independent switching and verification.
 
 ## Privacy
 
@@ -98,6 +97,7 @@ GPT-HotKeys/
 │       ├── manifest.json
 │       ├── adapter.js
 │       ├── background.js
+│       ├── banner-assets.js
 │       ├── content.js
 │       ├── levels.js
 │       ├── presentation.js
@@ -110,7 +110,7 @@ GPT-HotKeys/
 
 ## Testing
 
-The project includes 13 JavaScript test suites and a browser-based integration test.
+The project includes 13 JavaScript test suites and two browser-based integration tests.
 
 ### JavaScript tests
 
@@ -122,7 +122,7 @@ for test in tests/*.cjs; do
 done
 ```
 
-### Browser integration test
+### Browser integration tests
 
 Requires Python and Playwright.
 
@@ -132,11 +132,12 @@ source .venv/bin/activate
 python -m pip install playwright
 python -m playwright install chromium
 python tests/test_picker.py
+python tests/test_popup_ui.py
 ```
 
 The automated tests cover model discovery, direct switching, fallback behavior, reasoning level mapping, focus preservation, storage and visual masking.
 
-The browser integration test uses a simulated ChatGPT interface. Real-world compatibility should also be verified in Safari.
+The browser integration tests exercise the DOM scanner, shortcut fallback and configuration panel using a simulated ChatGPT interface and mocked extension API. Real-world compatibility and glass styling should also be verified in Safari.
 
 ## Compatibility
 
@@ -157,6 +158,8 @@ Do not include private conversation content, account credentials or authenticati
 GPT Hot Keys is released under the [MIT License](LICENSE).
 
 Copyright © 2026 Kuba Bolsa.
+
+The trash and OpenAI logo icons are from [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT); the license notice is included in the extension popup. The bundled Inter font is licensed under the [SIL Open Font License 1.1](GPT-HotKeys%20Extension/Resources/INTER-OFL.txt).
 
 ## Disclaimer
 

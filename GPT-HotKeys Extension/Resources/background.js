@@ -1,9 +1,7 @@
-/* Writes run from the extension background context, not from chatgpt.com. */
 (() => {
   const api=globalThis.browser||globalThis.chrome;
   const store=globalThis.ModelSwitcherStorage;
-  // Serialized by scripting.executeScript. Keep this function self-contained.
-  // Read only UI-bound picker props in the page world; never call callbacks.
+  // Serialized by scripting.executeScript; must remain self-contained.
   function readReactPicker() {
     const fail=(stage,error)=>({ok:false,stage,error});
     if(location.origin!=='https://chatgpt.com')return fail('wrong origin','Not ChatGPT.');
@@ -72,9 +70,7 @@
       {slug:s.slug,versionId:s.versionId,thinkingEffort:s.thinkingEffort??null}:null;
     return {ok:true,models,selected,route:location.pathname};
   }
-  // Execute the complete selection inside the page world, using only live,
-  // enabled UI options. Never construct a fake power selection or send a chat.
-  // This function is serialized by scripting.executeScript.
+  // Serialized by scripting.executeScript; must remain self-contained.
   async function switchReactPicker(request) {
     const started=performance.now();
     const timings={}, trace=[], observations=[];
@@ -82,7 +78,7 @@
     const valid=request&&str(request.versionId)&&str(request.slug)&&
       (request.thinkingEffort===null||str(request.thinkingEffort))&&
       typeof request.href==='string'&&request.href.length<4096&&Number.isFinite(request.expiresAt);
-    let stage='preflight', changed=false, last=null, lookup='not started';
+    let stage='preflight', changed=false, last=null, previousSelection=null, lookup='not started';
     const now=()=>Math.round(performance.now()-started);
     const effortMap={min:'low',standard:'medium',extended:'high',xhigh:'xhigh',max:'max'};
     const wantedEffort=request?.thinkingEffort===null?'none':(effortMap[request?.thinkingEffort]||request?.thinkingEffort);
@@ -152,7 +148,6 @@
             if(hints.has(child))preferred.push({node:child,parent:frame});
             else if(!hintedOnly)other.push({node:child,parent:frame});
           }
-          // LIFO: try the hinted descendants first.
           for(let i=other.length-1;i>=0;i--)stack.push(other[i]);
           for(let i=preferred.length-1;i>=0;i--)stack.push(preferred[i]);
         }
@@ -204,7 +199,6 @@
         if(p&&!p.model.isLoading&&!p.model.selectionBusy&&predicate(p))return p;
         if(stage==='preflight'&&!p&&performance.now()-start>=500)fail(message+' '+lookup+'.');
         if(Date.now()+16>=request.expiresAt)fail(message);
-        // No fixed settling delay: yield only while a render is pending.
         await new Promise(resolve=>setTimeout(resolve,16));
       }
     }
@@ -262,7 +256,8 @@
       let p=await waitFor(()=>true,'Picker not ready.');
       let row=availableRow(p);
       timings.preflightMs=now();
-      if(committed(p))return {ok:true,alreadySelected:true,stage:'already selected',changed:false,timings,state:last,lookup,trace,observations:observations.map(({atMs,state})=>({atMs,state})),durationMs:now()};
+      previousSelection=last?.selected??null;
+      if(committed(p))return {ok:true,alreadySelected:true,stage:'already selected',changed:false,previousSelection,timings,state:last,lookup,trace,observations:observations.map(({atMs,state})=>({atMs,state})),durationMs:now()};
       // Fail before mutation if the known completion sequence is unavailable.
       if(typeof p.picker.onSelectPower!=='function'||typeof p.picker.onCommitPower!=='function'||
           typeof p.picker.onSelectComplete!=='function'||(!row.selected&&typeof row.onSelect!=='function'))
@@ -298,14 +293,13 @@
       timings.visibleMs=now();
       stage='complete selection';
       const c=now();
-      // This step commits the preview into the actual selectedModel.
       await invoke(p.picker.onSelectComplete);
       stage='verify committed selection';
       await waitFor(committed,'Committed model or reasoning did not match.');
       timings.completeMs=now()-c;
-      return {ok:true,alreadySelected:false,stage:'complete',changed,timings,state:last,lookup,trace,observations:observations.map(({atMs,state})=>({atMs,state})),durationMs:now()};
+      return {ok:true,alreadySelected:false,stage:'complete',changed,previousSelection,timings,state:last,lookup,trace,observations:observations.map(({atMs,state})=>({atMs,state})),durationMs:now()};
     }catch(error){
-      return {ok:false,stage,changed,error:String(error.message||error).slice(0,250),state:last,timings,lookup,trace,observations:observations.map(({atMs,state})=>({atMs,state})),durationMs:now()};
+      return {ok:false,stage,changed,previousSelection,error:String(error.message||error).slice(0,250),state:last,timings,lookup,trace,observations:observations.map(({atMs,state})=>({atMs,state})),durationMs:now()};
     }
   }
   api.runtime.onMessage.addListener((message,sender,sendResponse)=>{

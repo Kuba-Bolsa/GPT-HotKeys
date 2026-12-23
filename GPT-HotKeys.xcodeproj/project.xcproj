@@ -72,6 +72,8 @@
             { "path": "Resources/scan-storage.js", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
             { "path": "Resources/popup.css", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
             { "path": "Resources/content.js", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
+            { "path": "Resources/banner-assets.js", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
+            { "path": "Resources/INTER-OFL.txt", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
             { "path": "Resources/presentation.js", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
             { "path": "icon-16.png", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
             { "path": "icon-32.png", "target-membership": [ "GPT-HotKeys Extension/resources" ] },
@@ -178,7 +180,7 @@
           "@executable_path/../Frameworks",
           "@executable_path/../../../../Frameworks",
         ],
-        "MACOSX_DEPLOYMENT_TARGET": "12.0",
+        "MACOSX_DEPLOYMENT_TARGET": "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)",
         "MARKETING_VERSION": "1.0",
         "OTHER_LDFLAGS": [
           "-framework",

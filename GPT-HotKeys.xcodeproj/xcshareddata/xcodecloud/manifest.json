@@ -1,0 +1,9 @@
+{
+  "id" : "4bedce72-ff5a-4a3b-8516-41d92b80d11d",
+  "targets" : [
+    {
+      "id" : "cb9e2932-41d6-469a-a031-4f2f37f0f6e0",
+      "name" : "GPT-HotKeys"
+    }
+  ]
+}

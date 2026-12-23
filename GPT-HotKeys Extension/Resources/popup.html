@@ -1,9 +1,51 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Model Switcher</title><link rel="stylesheet" href="popup.css"></head>
-<body><header><h1>Model Switcher</h1><p id="status" role="status">Waiting for catalog…</p></header>
-<div id="catalog-info"></div>
-<main id="bindings"></main>
-<div class="actions"><button id="add">+ Add shortcut</button><button id="scan">Rescan models</button></div>
-<details id="diagnostics" hidden><summary>Scan diagnostics</summary><textarea id="diagnostic-text" readonly aria-label="Scan diagnostics" rows="8"></textarea></details>
-<p class="hint">Shortcuts apply only on chatgpt.com. Click a shortcut field and press your combination. Model discovery does not open the model picker.</p>
-<script src="scan-storage.js"></script><script src="levels.js"></script><script src="popup.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPT Hot Keys</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>GPT Hot Keys</h1>
+    <p class="scan-status"><span role="status">Status: <span id="status">Waiting for catalog…</span></span> <button id="scan" type="button" disabled>Rescan</button></p>
+  </header>
+  <main id="bindings" aria-label="Keyboard shortcuts"></main>
+  <div class="actions">
+    <button id="add" type="button" disabled><span aria-hidden="true">+</span> Add shortcut</button>
+  </div>
+  <details id="diagnostics" hidden>
+    <summary>Scan diagnostics</summary>
+    <textarea id="diagnostic-text" readonly aria-label="Scan diagnostics" rows="8"></textarea>
+  </details>
+  <p class="hint">Click a shortcut field and press your combination. Shortcuts work on chatgpt.com.</p>
+  <script src="scan-storage.js"></script>
+  <script src="levels.js"></script>
+  <script src="popup.js"></script>
+  <!--
+  Trash icon: Phosphor Icons (https://github.com/phosphor-icons/core).
+  MIT License
+
+  Copyright (c) 2023 Phosphor Icons
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  -->
+</body>
+</html>

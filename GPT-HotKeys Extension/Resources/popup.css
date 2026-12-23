@@ -1,18 +1,169 @@
-:root{color-scheme:light dark;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
-body{width:360px;box-sizing:border-box;margin:0;padding:16px;background:Canvas;color:CanvasText}
-h1{font-size:19px;margin:0 0 6px;font-weight:650;letter-spacing:-.4px}
-p{margin:0;line-height:1.45} #status,.hint,#catalog-info{color:GrayText;font-size:12px}
-#catalog-info{margin:8px 0 14px}
-.entry{border:1px solid color-mix(in srgb,CanvasText 15%,transparent);border-radius:11px;padding:10px;margin-bottom:8px;display:grid;gap:7px}
-.row{display:flex;gap:8px;align-items:center}
-select,input,button{box-sizing:border-box;min-width:0;font:inherit;border:1px solid color-mix(in srgb,CanvasText 20%,transparent);border-radius:7px;padding:7px 8px;background:Canvas;color:CanvasText}
-button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
-input{flex:1;width:100%;font-weight:600;cursor:pointer}
-select{width:100%}.remove{color:#d14c45}.actions{display:flex;gap:8px;margin:10px 0}
-#add{background:#2663d8;color:white;border:0;flex:1}
-.hint{margin-top:10px}
-.invalid{color:#d14c45;font-size:12px}
-
-#status,.hint,#catalog-info{color:CanvasText;opacity:.78}
-#diagnostics{margin:12px 0;color:CanvasText}#diagnostics summary{cursor:pointer}
-#diagnostic-text{width:100%;margin-top:8px;resize:vertical;font:11px ui-monospace,monospace;background:Canvas;color:CanvasText}
+:root {
+  color-scheme: light dark;
+  font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  --text: #19212c;
+  --secondary: #536176;
+  --accent: #2867e8;
+  --danger: #b32636;
+  --border: rgba(67, 87, 120, .18);
+  --glass-edge: rgba(255, 255, 255, .9);
+  --glass-top: rgba(255, 255, 255, .78);
+  --glass-bottom: rgba(255, 255, 255, .3);
+  --card: rgba(255, 255, 255, .42);
+  --shadow: rgba(35, 57, 91, .12);
+  --track: rgba(71, 94, 132, .2);
+  --background: #e8edf5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f2f5fa;
+    --secondary: #b2becf;
+    --accent: #76a7ff;
+    --danger: #ff9a9e;
+    --border: rgba(205, 221, 255, .17);
+    --glass-edge: rgba(255, 255, 255, .23);
+    --glass-top: rgba(255, 255, 255, .12);
+    --glass-bottom: rgba(255, 255, 255, .035);
+    --card: rgba(255, 255, 255, .055);
+    --shadow: rgba(0, 0, 0, .28);
+    --track: rgba(188, 205, 240, .23);
+    --background: #1b222e;
+  }
+}
+* { box-sizing: border-box; }
+/* Safari sizes the extension popover from the document's intrinsic size.
+   Do not constrain it to the initially narrow browser viewport. */
+html, body {
+  width: 420px;
+  min-width: 420px;
+  margin: 0;
+}
+body {
+  padding: 18px;
+  color: var(--text);
+  background: radial-gradient(ellipse at 100% 0, rgba(91, 147, 238, .17), transparent 60%),
+    radial-gradient(ellipse at 0 100%, rgba(147, 127, 218, .12), transparent 60%), var(--background);
+}
+h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -.65px; }
+p { margin: 0; line-height: 1.45; }
+.scan-status, .hint { color: var(--secondary); font-size: 12px; }
+.scan-status { margin: 0 0 16px; }
+#scan {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  box-shadow: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+#scan:disabled { text-decoration: none; }
+#bindings { display: grid; gap: 10px; }
+.entry {
+  position: relative;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  box-shadow: inset 0 1px var(--glass-edge), 0 3px 12px var(--shadow);
+  display: grid;
+  gap: 12px;
+}
+.field { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
+.field-label { font-size: 11px; font-weight: 600; color: var(--secondary); }
+.shortcut-field { width: 70%; }
+.settings-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+button, select, input, textarea { font: inherit; color: inherit; min-width: 0; }
+button, select, .shortcut-input, textarea {
+  border: 1px solid var(--border);
+  border-top-color: var(--glass-edge);
+  border-radius: 11px;
+  background: linear-gradient(160deg, var(--glass-top), var(--glass-bottom));
+  box-shadow: inset 0 1px 1px var(--glass-edge), 0 2px 6px var(--shadow);
+  /* Glass highlights without extra WebKit backdrop compositing layers. */
+}
+button { cursor: pointer; padding: 9px 12px; font-weight: 600; }
+button:disabled { opacity: .48; cursor: default; }
+select, .shortcut-input { width: 100%; height: 36px; padding: 0 10px; }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%237c8798' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(160deg, var(--glass-top), var(--glass-bottom));
+  background-position: right 8px center, center;
+  background-size: 14px, auto;
+  background-repeat: no-repeat;
+}
+option { background: Canvas; color: CanvasText; }
+.shortcut-input { cursor: pointer; font-weight: 650; text-align: center; }
+.remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 10px;
+  color: var(--secondary);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.remove svg { width: 18px; height: 18px; }
+.remove:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.slider-box { padding: 5px 8px 6px; min-height: 36px; }
+.reasoning-slider {
+  --progress: 0%;
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 19px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.reasoning-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 10px;
+  background: linear-gradient(to right, var(--accent) var(--progress), var(--track) var(--progress));
+  box-shadow: inset 0 1px 2px var(--shadow);
+}
+.reasoning-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 19px;
+  height: 19px;
+  margin-top: -7px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  border-radius: 50%;
+  background: linear-gradient(150deg, #fff, #dce5f4);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .25), inset 0 1px 1px #fff;
+}
+.reasoning-slider:disabled { opacity: .36; cursor: default; }
+.slider-ticks { display: flex; justify-content: space-between; padding: 0 8px; height: 4px; }
+.slider-ticks span { width: 2px; height: 3px; border-radius: 2px; background: var(--secondary); opacity: .6; }
+.reasoning-value { display: block; min-width: 0; text-align: center; font-size: 11px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.actions { display: flex; gap: 8px; margin: 14px 0 10px; }
+#add { flex: 1; background: linear-gradient(155deg, #508bff, #245bd3); border-color: #679cff; color: #fff; }
+#add span { font-size: 15px; line-height: 1; }
+.invalid { color: var(--danger); font-size: 11px; line-height: 1.4; }
+.hint { margin-top: 10px; }
+#diagnostics { margin: 12px 0; color: var(--secondary); font-size: 12px; }
+#diagnostics summary { cursor: pointer; }
+#diagnostic-text { width: 100%; margin-top: 8px; padding: 9px; resize: vertical; font: 11px ui-monospace, monospace; }
+@media (prefers-reduced-transparency: reduce) {
+  .entry, button:not(#scan), select, .shortcut-input, textarea { background-color: var(--background); }
+}

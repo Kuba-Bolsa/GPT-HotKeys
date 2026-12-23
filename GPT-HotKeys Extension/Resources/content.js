@@ -4,11 +4,10 @@
   const picker = globalThis.ModelPicker;
   const levels = globalThis.ModelSwitcherLevels;
   let bindings = [], catalog = null, busy = false, scanPending = false, lastActivity = Date.now();
-  let legacyScanEnabled = false;
   let presentation = null, pendingRestore = null, interruptedScans=0, resumeScan=null;
   let toastTimer, toastHost, scanTimer, scanAttempts=0, nextScan=Date.now()+3500, lastURL=location.href, readySince=0, readyButton=null, pendingSince=Date.now(), pendingReported=false;
   const shortcutId = e => [e.ctrlKey?'C':'', e.shiftKey?'S':'', e.altKey?'A':'', e.metaKey?'M':'',e.code].join(':');
-  function toast(message, error=false) {
+  function toast(message, error=false, modelSwitch=false) {
     clearTimeout(toastTimer);
     toastHost?.remove();
     toastHost = document.createElement('div');
@@ -18,8 +17,29 @@
     box.setAttribute('role','status');
     Object.assign(box.style, {font:'14px system-ui',background:error?'#8f2929':'#252525',color:'#fff',padding:'12px 18px',borderRadius:'12px',boxShadow:'0 6px 24px #0004',maxWidth:'460px'});
     Object.assign(toastHost.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%)',zIndex:'2147483647',pointerEvents:'none'});
+    if(modelSwitch){
+      const style=document.createElement('style');
+      style.textContent=globalThis.GPTHotKeysBannerAssets.fontFace;
+      root.append(style);
+      const icon=document.createElement('span');
+      icon.setAttribute('aria-hidden','true');
+      icon.innerHTML=globalThis.GPTHotKeysBannerAssets.icon;
+      Object.assign(icon.style,{display:'inline-flex',width:'54px',height:'54px',flex:'0 0 54px'});
+      const label=document.createElement('span');
+      label.textContent=message;
+      box.textContent='';
+      box.append(icon,label);
+      Object.assign(box.style,{
+        display:'flex',alignItems:'center',justifyContent:'center',gap:'24px',
+        font:'200 54.4px/1.2 GHKInter, Inter, system-ui',background:'rgba(80, 80, 80, .85)',
+        padding:'47.6px 74.8px',borderRadius:'40.8px',textAlign:'center',
+        maxWidth:'min(90vw, 1088px)',boxSizing:'border-box',overflowWrap:'anywhere',
+        boxShadow:'0 10px 36px rgba(0,0,0,.2)'
+      });
+      Object.assign(toastHost.style,{top:'50%',bottom:'auto',width:'max-content',maxWidth:'90vw',transform:'translate(-50%, -50%)'});
+    }
     root.append(box); document.documentElement.append(toastHost);
-    toastTimer = setTimeout(()=>toastHost?.remove(),error?5000:1800);
+    toastTimer = setTimeout(()=>toastHost?.remove(),modelSwitch?1400:error?5000:1800);
   }
   // A content script cannot reliably write storage.local on every Safari
   // version. Keep progress locally and send the completed result to background.
@@ -43,7 +63,7 @@
       if(stillCurrent()){scanMemory.persisted=true;delete scanMemory.storageError;}
     } catch(e) {
       if(stillCurrent()){scanMemory.persisted=false;scanMemory.storageError=e.message;}
-      console.warn('Model Switcher: scan storage unavailable',e.message);
+      console.warn('GPT Hot Keys: scan storage unavailable',e.message);
     } finally {clearTimeout(timer);if(stillCurrent())scanMemory.saving=false;}
   }
   const saveStatus = message => writeScan({scanStatus:message});
@@ -54,8 +74,8 @@
     if(path.startsWith('/c/')) return 'Conversation';
     return 'Other ChatGPT page';
   }
+  // Diagnostic scanner retained for manual testing; automatic discovery uses React.
   function queueDOMScan(delay=3500) {
-    legacyScanEnabled=true;
     if(!pendingRestore){interruptedScans=0;resumeScan=null;}
     scanPending=true; scanAttempts=0; nextScan=Date.now()+delay;
     readySince=0; readyButton=null; pendingSince=Date.now(); pendingReported=false;
@@ -95,7 +115,7 @@
     error.reason=reason;
     return error;
   }
-  function begin(recovery=null,deferPresentation=false) {
+  function begin(recovery=null) {
     if (busy) throw Error('Switcher busy.');
     const reason=contextReason(location.href);
     if(reason)throw contextError(reason);
@@ -108,23 +128,23 @@
       if(current)throw contextError(current);
     };
     busy = true;
-    if(!deferPresentation)presentation = globalThis.ModelSwitcherPresentation?.start(picker.button);
-    return {guard,focus,url,skipClose:deferPresentation};
+    presentation = globalThis.ModelSwitcherPresentation?.start(picker.button);
+    return {guard,focus,url};
   }
   async function finish(ctx) {
     try {
-      if (!ctx.skipClose && !contextReason(ctx.url) && !ctx.cancelled?.()) await picker.close(ctx.timing);
+      if (!contextReason(ctx.url) && !ctx.cancelled?.()) await picker.close(ctx.timing,ctx.guard);
     } finally {
       presentation?.stop(); presentation=null;
       if(!ctx.keepBusy)busy = false;
-      if (!ctx.skipClose && ctx.focus?.isConnected && !contextReason(ctx.url) && !ctx.cancelled?.())
+      if (ctx.focus?.isConnected && !contextReason(ctx.url) && !ctx.cancelled?.())
         ctx.focus.focus({preventScroll:true});
     }
   }
   function checkpointRestore(ctx,original,diagnostic,result,reason,retry) {
     if(location.href!==ctx.url)return false;
     pendingRestore={url:ctx.url,focus:ctx.focus,original,diagnostic,result,ownedMenu:picker.menu(),
-      retry, interruptedBy:reason};
+      retry};
     diagnostic.stage='restore deferred';
     diagnostic.interruption=reason;
     progress({scanStatus:'Scan paused. Return to ChatGPT to restore the previous model.',scanDiagnostic:diagnostic});
@@ -148,7 +168,6 @@
       pending.diagnostic.error='Conversation changed before restoration. Check your model.';
       await writeScan({scanStatus:pending.diagnostic.error,scanDiagnostic:pending.diagnostic});
       toast(pending.diagnostic.error,true);
-      // Do not change the new conversation's model automatically.
       scanPending=false;
       return;
     }
@@ -196,7 +215,7 @@
   async function scanDOM() {
     const ctx = begin();
     let original, result, failure, deferred=false;
-    const diagnostic={page:pageKind(),version:'0.3.3',attempt:scanAttempts+1,rows:[],levels:[],stage:'open'};
+    const diagnostic={page:pageKind(),version:'1.0.0',attempt:scanAttempts+1,rows:[],levels:[],stage:'open'};
     let retryable=false;
     const startedActivity=lastActivity;
     const scanGuard=()=>{ctx.guard(); if(lastActivity!==startedActivity) throw contextError('user activity');};
@@ -272,12 +291,10 @@
         (transient || (document.hasFocus() && lastActivity===startedActivity));
       await writeScan({scanStatus:retry?'Models not ready. Retrying…':'Scan failed: '+failure.message,scanDiagnostic:diagnostic});
       if(retry){scanAttempts++;nextScan=Date.now()+5000;scanPending=true;}
-      // Warn about a potentially changed model; other scan failures stay in popup.
       if(failure.message.includes('Original model/level could not be restored')) toast(failure.message,true);
       return;
     }
     await publish(result,diagnostic);
-    // No page notification for a successful automatic scan.
   }
   function scheduleDOMScan() {
     clearTimeout(scanTimer);
@@ -295,7 +312,6 @@
         if(scanPending)scheduleDOMScan();
         return;
       }
-      if(!legacyScanEnabled){scanPending=false;return;}
       const b=picker.button();
       if(b!==readyButton || !b || picker.disabled(b) || document.readyState!=='complete'){
         readyButton=b;readySince=Date.now();
@@ -307,7 +323,7 @@
           Date.now()-lastActivity < 1200) {
         if(!pendingReported && document.hasFocus() && !busy && Date.now()-pendingSince>10000 && !scanMemory.scanDiagnostic?.levels?.length && !scanMemory.scanDiagnostic?.error){
           pendingReported=true;
-          progress({scanStatus:'Waiting for a ready model picker ('+pageKind()+').',scanDiagnostic:{version:'0.3.3',page:pageKind(),stage:'waiting for picker',documentReadyState:document.readyState,pickerFound:!!b,blocked:picker.blockedReasons(b)}});
+          progress({scanStatus:'Waiting for a ready model picker ('+pageKind()+').',scanDiagnostic:{version:'1.0.0',page:pageKind(),stage:'waiting for picker',documentReadyState:document.readyState,pickerFound:!!b,blocked:picker.blockedReasons(b)}});
         }
         scheduleDOMScan(); return;
       }
@@ -324,7 +340,6 @@
       if (scanPending) scheduleDOMScan();
     },1500);
   }
-  // Default 0.2.0 path. No focus, simulated input, CSS masking or model changes.
   let reactTimer, reactGeneration=0;
   async function readReact(timeout=4000) {
     let timer;
@@ -340,11 +355,10 @@
     const generation=++reactGeneration, url=location.href;
     lastURL=url;
     const started=Date.now(), scanId=started+'-'+generation;
-    const base={version:'0.3.3',source:'react',page:pageKind(),scanId,startedAt:started};
+    const base={version:'1.0.0',source:'react',page:pageKind(),scanId,startedAt:started};
     const current=()=>generation===reactGeneration && location.href===url;
     const report=(stage,attempt,extra={})=>({...base,stage,attempt,durationMs:Date.now()-started,...extra});
     function update(stage,attempt,status,extra={}){
-      // A fresh object for every attempt. Never carry over errors or results.
       progress({scanStatus:status,scanDiagnostic:report(stage,attempt,{running:true,...extra})});
     }
     delete scanMemory.storageError;
@@ -395,140 +409,7 @@
     reactTimer=setTimeout(()=>run(),0);
     return scanId;
   }
-  let shortcutGeneration=0, activityGeneration=0;
-  // Dormant 0.2.2 shortcut implementation, retained for investigation/recovery.
-  async function applyDOM(binding) {
-    if (busy || pendingRestore) {toast('Model Switcher is busy restoring or scanning');return;}
-    const model = levels.findModel(catalog?.models,binding);
-    const target = levels.resolve(model,binding);
-    if (!target) {toast('Model or reasoning level unavailable. Rescan.',true);return;}
-    const fast=!!(model.id&&target.slug);
-    const timing=fast?picker.FAST:undefined;
-    const generation=++shortcutGeneration;
-    const started=performance.now();
-    const metrics={version:'0.3.3',mode:fast?'fast DOM':'legacy DOM',model:model.name,
-      effort:target.effort,stage:'start',running:true};
-    const mark=(key,since)=>{metrics[key]=Math.round(performance.now()-since);};
-    scanMemory.lastShortcut=metrics;
-    let ctx, original, failure, alreadySelected=false;
-    try {
-      ctx = begin(null,fast);
-      ctx.timing=timing;
-      if(fast){
-        metrics.stage='preflight';const preflight=performance.now();
-        const live=await readReact();ctx.guard();mark('preflightMs',preflight);
-        const current=live?.models?.find(m=>m.id===model.id&&m.available);
-        const choice=current?.levels?.find(l=>l.slug===target.slug&&l.thinkingEffort===target.thinkingEffort&&l.available);
-        if(!live?.ok || !choice || current.name!==model.name || choice.value!==target.value || choice.max!==target.max)
-          throw Error('Model options changed. Rescan and retry.');
-        alreadySelected=live.selected?.versionId===model.id&&live.selected?.slug===target.slug&&
-          live.selected?.thinkingEffort===target.thinkingEffort;
-      }
-      if(!alreadySelected){
-        if(fast){
-          ctx.guard();
-          if(picker.button()?.getAttribute('aria-expanded')==='true')throw Error('Close the model picker first.');
-          ctx.skipClose=false;
-          presentation=globalThis.ModelSwitcherPresentation?.start(picker.button);
-        }
-        metrics.stage='opening';const opening=performance.now();
-        await picker.simple(ctx.guard,timing);
-        original = await picker.stableState(ctx.guard,()=>true,timing);
-        mark('openMs',opening);
-        metrics.stage='choosing';const choosing=performance.now();
-        const state = await picker.choose(model.name,ctx.guard,timing);
-        mark('chooseMs',choosing);
-        metrics.stage='reasoning';const reasoning=performance.now();
-        const duplicate=binding.levelDuplicate || !levels.uniqueEffort(model,target);
-        let confirmed=null;
-        if(fast){
-          if(state.min!==target.min || state.max!==target.max)
-            throw Error('Reasoning options changed. Rescan.');
-          await picker.move(target.value,ctx.guard,timing,state);
-          // Wait for the actual target instead of rejecting an intermediate
-          // render in which only the slider position has updated.
-          confirmed=await picker.stableState(ctx.guard,s=>levels.matchesState(model,target,s,true),timing);
-        } else if(duplicate) {
-          if(state.min!==target.min || state.max!==target.max)
-            throw Error('Reasoning options changed. Rescan and reassign this shortcut.');
-          confirmed=await picker.move(target.value,ctx.guard);
-          if(!levels.matchesState(model,target,confirmed,true))
-            throw Error('Reasoning options changed. Rescan and reassign this shortcut.');
-        } else {
-          const preferred=Number.isInteger(target.value)?target.value:state.min+model.levels.indexOf(target);
-          // Verify the exact position whenever the catalog's range still agrees.
-          const positionKnown=Number.isInteger(target.value) && state.min===target.min && state.max===target.max;
-          if(positionKnown){
-            const candidate=await picker.move(preferred,ctx.guard);
-            if(levels.matchesState(model,target,candidate,true))confirmed=candidate;
-          }
-          // If a unique effort moved to another position, only accept one live
-          // match. A fresh duplicate must never be silently resolved by order.
-          if(!confirmed){
-            const matches=[];
-            for(let i=state.min;i<=state.max;i++){
-              const candidate=await picker.move(i,ctx.guard);
-              if(candidate.model===model.name && candidate.effort===target.effort)matches.push(candidate);
-            }
-            if(matches.length!==1)throw Error('Reasoning options changed. Rescan and reassign this shortcut.');
-            confirmed=await picker.move(matches[0].value,ctx.guard);
-            if(!levels.matchesState(model,target,confirmed))throw Error('Selection not confirmed.');
-          }
-        }
-        if(!fast){
-          const finalState=await picker.stableState(ctx.guard);
-          if(finalState.model!==confirmed.model || finalState.value!==confirmed.value ||
-              finalState.effort!==confirmed.effort || finalState.label!==confirmed.label ||
-              finalState.display!==confirmed.display)
-            throw Error('Selection not confirmed.');
-        }
-        mark('reasoningMs',reasoning);
-      }
-    } catch(e) {
-      failure=e;
-      if(original && ctx) {
-        try {await picker.restore(original,ctx.guard);}
-        catch {
-          const reason=contextReason(ctx.url);
-          if(reason && reason!=='navigation'){
-            checkpointRestore(ctx,original,{version:'0.3.3',page:pageKind(),stage:'restore deferred',operation:'shortcut'},null,reason,false);
-            scheduleDOMScan();
-          }
-          failure=Error(e.message+' Check your model selection.');
-        }
-      }
-    } finally {
-      metrics.stage='closing';const closing=performance.now();
-      if(ctx) {try {await finish(ctx);} catch(e){failure ||= e;}}
-      mark('closeMs',closing);mark('visibleMs',started);
-    }
-    if(!failure&&fast&&!alreadySelected){
-      metrics.stage='verifying';const verifying=performance.now();
-      try{
-        const deadline=Date.now()+2500;
-        let confirmed=false;
-        do{
-          if(location.href!==ctx.url||generation!==shortcutGeneration)break;
-          const live=await readReact();
-          if(live?.ok && live.selected?.versionId===model.id && live.selected?.slug===target.slug &&
-            live.selected?.thinkingEffort===target.thinkingEffort){confirmed=true;break;}
-          if(Date.now()>=deadline)break;
-          await new Promise(resolve=>setTimeout(resolve,65));
-        }while(Date.now()<deadline);
-        if(!confirmed)throw Error('React selection could not be verified after closing the menu.');
-      }catch(e){failure=e;}
-      mark('verifyMs',verifying);
-    }else if(!failure&&!fast&&picker.button()?.getAttribute('data-selected-reasoning-effort')!==binding.effort){
-      failure=Error('Selection could not be verified after closing the menu.');
-    }
-    if(generation!==shortcutGeneration)return;
-    metrics.running=false;metrics.stage=failure?'failed':alreadySelected?'already selected':'complete';
-    mark('durationMs',started);
-    if(failure){metrics.error=failure.message;toast(failure.message,true);}
-
-  }
-  // The former fast DOM adapter is also usable when React's props disappear.
-  // Keep the original request's lock and context across the entire fallback.
+  let activityGeneration=0;
   async function fallbackDOM(model,target,metrics,guard,cancelled){
     const timing=picker.FAST, started=performance.now();
     const dom=metrics.fallback={stage:'preflight',running:true};
@@ -550,6 +431,7 @@
       const choice=current?.levels?.find(l=>l.slug===target.slug&&l.thinkingEffort===target.thinkingEffort&&l.available);
       const hasReact=live?.ok===true;
       dom.reactPreflight=hasReact;
+      dom.previousSelection=hasReact?live.selected:null;
       if(hasReact&&(!choice||current.name!==model.name||choice.value!==target.value||
         choice.min!==target.min||choice.max!==target.max))
         throw Error('Model options changed. Rescan and retry.');
@@ -566,8 +448,7 @@
       mark('openMs',opening);
       if(!(hasReact?matches:matchesDOM)(original)){
         dom.stage='choosing';const choosing=performance.now();
-        // choose() requires a unique, enabled visible row with this name.
-        changed=true;
+          changed=true;
         const state=await picker.choose(model.name,guard,timing);
         mark('chooseMs',choosing);
         if(state.min!==target.min||state.max!==target.max)
@@ -608,6 +489,7 @@
           throw Error('DOM selection could not be verified after closing.');
         dom.verification='reopened DOM';
       }
+      dom.selectionChanged=dom.previousSelection?!selectedMatches(dom.previousSelection):!alreadySelected;
       mark('verifyMs',verifying);
     }catch(error){
       dom.error=error.message;
@@ -627,9 +509,8 @@
       if(closingError)throw closingError;
     }
   }
-  // Prefer 0.3.2 direct React; retry once through the native picker.
   async function apply(binding){
-    if(busy||pendingRestore){toast('Model Switcher is busy.');return;}
+    if(busy||pendingRestore){toast('GPT Hot Keys is busy.');return;}
     const model=levels.findModel(catalog?.models,binding);
     const target=levels.resolve(model,binding);
     if(!model?.id||!target?.slug||target.thinkingEffort===undefined){
@@ -646,10 +527,11 @@
     };
     busy=true;
     const started=performance.now();
-    const metrics={version:'0.3.3',mode:'direct React',stage:'requesting selection',running:true,
+    const metrics={version:'1.0.0',mode:'direct React',stage:'requesting selection',running:true,
       model:model.name,effort:target.effort};
     scanMemory.lastShortcut=metrics;
-    let timer,result;
+    let timer,result,selectionChanged=false;
+    const matchesSelection=s=>s?.versionId===model.id&&s?.slug===target.slug&&s?.thinkingEffort===target.thinkingEffort;
     const request={versionId:model.id,slug:target.slug,thinkingEffort:target.thinkingEffort,
       href:url,expiresAt:Date.now()+4500};
     try{
@@ -669,13 +551,16 @@
         metrics.failedAt=result?.stage||'page world';
         throw Error(result?.error||'Missing selection result.');
       }
-      // Independently validate the projection returned from the page world.
       const state=result.state,selected=state?.selected;
       if(selected?.versionId!==model.id||selected?.slug!==target.slug||
           selected?.thinkingEffort!==target.thinkingEffort||state.rowId!==model.id||
           state.effort!==target.effort||state.menuOpen!==false)
         throw Error('Committed model or reasoning could not be verified.');
       metrics.stage=result.alreadySelected?'already selected':'complete';
+      // A callback invocation alone is not evidence that the committed model
+      // actually changed. Compare the verified result with its preflight state.
+      selectionChanged=metrics.stage==='complete'&&result.changed===true&&
+        !!result.previousSelection&&!matchesSelection(result.previousSelection);
     }catch(error){
       clearTimeout(timer);
       metrics.directError=error.message;
@@ -694,6 +579,9 @@
         metrics.mode='DOM fallback';metrics.stage='fallback';
         await fallbackDOM(model,target,metrics,guard,cancelled);
         metrics.stage=metrics.fallback.stage;
+        selectionChanged=result?.previousSelection?
+          !matchesSelection(result.previousSelection)&&(result.changed===true||metrics.fallback.selectionChanged===true):
+          metrics.fallback.selectionChanged===true;
       }catch(failure){
         metrics.stage='failed';metrics.error=failure.message;
         toast(failure.message+' Check the current model.',true);
@@ -703,9 +591,14 @@
       busy=false;metrics.running=false;
       metrics.durationMs=Math.round(performance.now()-started);
     }
+    // Never notify for a failed or unchanged selection, nor on a different
+    // page. Reuse the catalog's actual display label (including reasoning).
+    if(selectionChanged&&['complete','already selected'].includes(metrics.stage)&&
+      location.href===url&&document.visibilityState==='visible'&&document.hasFocus()){
+      toast(target.display||model.name,false,true);
+    }
   }
 
-  // Record only activity timestamps; no text input is read or logged.
   for(const name of ['keydown','pointerdown','input']) window.addEventListener(name,e=>{
     if(e.isTrusted) {
       lastActivity=Date.now(); activityGeneration++;presentation?.stop();

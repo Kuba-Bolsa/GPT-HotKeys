@@ -102,7 +102,9 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..','GPT-HotKeys Extension','
     handler({type:'model-switcher-switch-react',request:{versionId,slug,thinkingEffort,href,expiresAt:Date.now()+ms}},sender,resolve);
   });
   const switchTo=async(id,slug,native,expected)=>{
+    const before={...model.selectedModel};
     actions=[];const r=await request(id,slug,native);assert(r.ok,JSON.stringify(r));
+    assert.deepEqual(JSON.parse(JSON.stringify(r.previousSelection)),before);
     assert.deepEqual(actions,expected);assert.equal(r.state.selected.versionId,id);
     assert.equal(r.state.selected.slug,slug);assert.equal(r.state.selected.thinkingEffort,native);
     assert.equal(r.state.menuOpen,false);assert.equal(r.changed,expected.length>0);
@@ -136,7 +138,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..','GPT-HotKeys Extension','
   versions[0].options[0].isAvailable=true;
   persist=false;const failed=await request('6.2','sol-thinking','extended',200);
   assert.equal(failed.ok,false);assert.equal(failed.stage,'verify committed selection');assert.equal(failed.changed,true);
-  assert.deepEqual(actions,['model','power','commit','complete']);assert.equal(failed.state.selected.versionId,'latest');
+  assert.deepEqual(actions,['model','power','commit','complete']);assert.equal(failed.state.selected.versionId,'latest');assert.equal(failed.previousSelection.versionId,'latest');
   const before=calls;
   assert.equal(handler({type:'model-switcher-switch-react'},{...sender,frameId:2},()=>{}),undefined);
   assert.equal(handler({type:'model-switcher-switch-react'},{...sender,url:'https://example.com/'},()=>{}),undefined);

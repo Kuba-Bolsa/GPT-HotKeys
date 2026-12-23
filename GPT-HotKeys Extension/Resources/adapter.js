@@ -1,11 +1,9 @@
-/* DOM-only adapter. No network access, account data or message actions. */
 (() => {
   const selector = '[data-composer-model-picker] button[data-composer-navigation-target="reasoning"]';
   const visible = el => el && el.isConnected && el.getClientRects().length > 0;
   const text = el => (el?.innerText || '').trim().replace(/\s+/g, ' ');
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-  // Keep the conservative profile for the dormant scanner / recovery.
-  // Interactive shortcuts wait for observed state transitions, not fixed sleeps.
+  // Scans use conservative timing; shortcuts use the faster profile.
   const NORMAL=Object.freeze({poll:65,settle:220,afterClick:180});
   const FAST=Object.freeze({poll:16,settle:32,afterClick:0});
   function blockedReasons(el) {

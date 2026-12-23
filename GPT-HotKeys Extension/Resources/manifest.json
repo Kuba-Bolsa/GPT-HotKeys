@@ -36,6 +36,7 @@
         "levels.js",
         "adapter.js",
         "presentation.js",
+        "banner-assets.js",
         "content.js"
       ],
       "run_at": "document_idle",
