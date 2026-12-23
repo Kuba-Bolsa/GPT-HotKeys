@@ -63,7 +63,7 @@
       if(stillCurrent()){scanMemory.persisted=true;delete scanMemory.storageError;}
     } catch(e) {
       if(stillCurrent()){scanMemory.persisted=false;scanMemory.storageError=e.message;}
-      console.warn('GPT Hot Keys: scan storage unavailable',e.message);
+      console.warn('GPT Hotkeys: scan storage unavailable',e.message);
     } finally {clearTimeout(timer);if(stillCurrent())scanMemory.saving=false;}
   }
   const saveStatus = message => writeScan({scanStatus:message});
@@ -510,7 +510,7 @@
     }
   }
   async function apply(binding){
-    if(busy||pendingRestore){toast('GPT Hot Keys is busy.');return;}
+    if(busy||pendingRestore){toast('GPT Hotkeys is busy.');return;}
     const model=levels.findModel(catalog?.models,binding);
     const target=levels.resolve(model,binding);
     if(!model?.id||!target?.slug||target.thinkingEffort===undefined){
@@ -618,7 +618,7 @@
   window.addEventListener('keydown',e=>{
     if(!e.isTrusted || e.repeat || e.isComposing) return;
     const b=bindings.find(b=>b.key===shortcutId(e));
-    if(!b) return;
+    if(!b || !(b.modelId||b.model) || !b.effort) return;
     e.preventDefault();e.stopImmediatePropagation();
     void apply(b);
   },true);

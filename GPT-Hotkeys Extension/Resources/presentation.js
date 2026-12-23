@@ -80,7 +80,7 @@
     } catch (error) {
       // If the snapshot cannot be made, continue with ordinary visible UI.
       stop();
-      console.warn('GPT Hot Keys: visual masking unavailable',error);
+      console.warn('GPT Hotkeys: visual masking unavailable',error);
     }
     return {stop};
   }

@@ -143,3 +143,16 @@ button:focus-visible {
     font-size: 11px;
     color: var(--secondary);
 }
+
+.privacy-link {
+    margin-top: 20px;
+    font-size: 11px;
+    color: var(--secondary);
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.privacy-link:hover,
+.privacy-link:focus-visible {
+    color: var(--accent);
+}

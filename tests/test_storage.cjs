@@ -16,9 +16,23 @@ const S=global.ModelSwitcherStorage;
  const result=await S.persist(local,data);
  assert(result.catalogSaved);assert(result.statusSaved);assert(!result.diagnosticSaved);
  assert.deepEqual(state.bindings,[{key:'one',model:'Sol'}]);assert.deepEqual(state.catalog,data.catalog);
- let handler;
- global.browser={runtime:{id:'local',onMessage:{addListener:fn=>handler=fn}},storage:{local:{set:async values=>Object.assign(state,values),remove:async k=>delete state[k]}}};
+ let handler,installed;
+ global.browser={runtime:{id:'local',onMessage:{addListener:fn=>handler=fn},onInstalled:{addListener:fn=>installed=fn}},
+   storage:{local:{get:async()=>({...state}),set:async values=>Object.assign(state,values),remove:async k=>delete state[k]}}};
  require('../GPT-HotKeys Extension/Resources/background.js');
+ await installed({reason:'install'});
+ assert.deepEqual(state.bindings,[{key:'one',model:'Sol'}]);
+ delete state.bindings;
+ await installed({reason:'update'});
+ assert.equal(state.bindings,undefined);
+ await installed({reason:'install'});
+ assert.deepEqual(state.bindings,[
+   {key:':S:A::Digit1',model:'',effort:''},
+   {key:':S:A::Digit2',model:'',effort:''}
+ ]);
+ state.bindings=[];
+ await installed({reason:'install'});
+ assert.deepEqual(state.bindings,[]);
  assert.equal(handler({type:'model-switcher-save-scan',data},{id:'other',url:'https://chatgpt.com/'},()=>{}),undefined);
  const response=await new Promise(resolve=>assert.equal(handler({type:'model-switcher-save-scan',data},{id:'local',url:'https://chatgpt.com/c/test'},resolve),true));
  assert(response.ok&&response.catalogSaved&&response.diagnosticSaved);

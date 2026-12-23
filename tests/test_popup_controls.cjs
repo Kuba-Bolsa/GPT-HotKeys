@@ -73,5 +73,29 @@ function element(tag='div'){
   assert.match(row().children[1].innerHTML,/<svg/);
   assert.equal(row().children[1].attributes['aria-label'],'Remove shortcut');
   row().children[1].onclick();await flush();assert.equal(db.bindings.length,1);
-  console.log('PASS: English labels, available detents, stable identities, preview/commit, empty model, recording and removal.');
+  delete db.catalog;
+  delete db.bindings;
+  browser.tabs.query=async()=>[];
+  async function reopen(){
+    elements.clear();
+    const context=vm.createContext({browser,document,setTimeout,clearTimeout});
+    for(const file of ['scan-storage.js','levels.js','popup.js'])
+      vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context);
+    await flush();
+  }
+  await reopen();
+  assert.equal(get('bindings').children.length,2);
+  for(const [index,entry] of get('bindings').children.entries()){
+    assert.equal(entry.querySelector('input').value,'⇧ ⌥ '+(index+1));
+    const select=entry.querySelector('select');
+    assert.equal(select.value,'');
+    assert.equal(select.children[0].textContent,'Choose model…');
+    assert(entry.children[2].children[1].children[1].children[0].disabled);
+  }
+  row().children[1].onclick();await flush();
+  row().children[1].onclick();await flush();
+  assert.deepEqual(db.bindings,[]);
+  await reopen();
+  assert.equal(get('bindings').children.length,0);
+  console.log('PASS: English labels, available detents, stable identities, preview/commit, recording, initial shortcuts, removal and empty configuration persistence.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

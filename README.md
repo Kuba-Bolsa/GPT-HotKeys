@@ -1,4 +1,4 @@
-# GPT Hot Keys
+# GPT Hotkeys
 
 **Your models. Your shortcuts.**
 
@@ -24,7 +24,7 @@ Switch ChatGPT models and reasoning levels instantly using custom keyboard short
 
 ## How it works
 
-GPT Hot Keys reads the available model configurations from ChatGPT's internal React component state.
+GPT Hotkeys reads the available model configurations from ChatGPT's internal React component state.
 
 When a configured keyboard shortcut is pressed, the extension attempts to switch the model and reasoning level directly through the application's existing selection mechanisms.
 
@@ -60,28 +60,30 @@ open GPT-HotKeys.xcodeproj
 2. Select the application scheme and **My Mac** as the destination.
 3. Build and run the application.
 4. Open **Safari → Settings → Extensions**.
-5. Enable **GPT Hot Keys** and grant access to `chatgpt.com`.
+5. Enable **GPT Hotkeys** and grant access to `chatgpt.com`.
 6. Open or refresh ChatGPT.
 
 ## Usage
 
 1. Open ChatGPT in Safari.
-2. Click the GPT Hot Keys extension icon.
+2. Click the GPT Hotkeys extension icon.
 3. Wait for automatic model discovery or click **Rescan** next to the scan status.
-4. Click **Add shortcut**, then click the shortcut field and press your preferred key combination.
+4. Select a model for either of the two starter shortcuts (Option+Shift+1 and Option+Shift+2), or click **Add shortcut** to create your own. Click the shortcut field to change its key combination.
 5. Choose a model and use the reasoning slider to select one of its available reasoning levels. The slider updates when the model changes and is disabled until a model is selected.
 6. Changes are saved automatically. Use the trash icon to remove a shortcut.
 7. Return to ChatGPT and use your shortcuts.
+
+Starter shortcuts are inactive until a model and reasoning level are assigned. Deleting them does not recreate them.
 
 The configuration interface uses English labels. Model names originate from ChatGPT; the extension retains the original catalog data for language-independent switching and verification.
 
 ## Privacy
 
-GPT Hot Keys operates locally within your browser.
+GPT Hotkeys operates locally within your browser.
 
 Shortcut configurations are stored using browser extension storage. The extension does not require an external backend or separate user account.
 
-It does not use the OpenAI API and is not designed to collect or transmit conversation content to external services.
+GPT Hotkeys does not collect or share user data. See the [Privacy Policy](PRIVACY.md).
 
 ## Project structure
 
@@ -141,7 +143,7 @@ The browser integration tests exercise the DOM scanner, shortcut fallback and co
 
 ## Compatibility
 
-GPT Hot Keys depends on the structure and behavior of the ChatGPT web application.
+GPT Hotkeys depends on the structure and behavior of the ChatGPT web application.
 
 Changes introduced by OpenAI may temporarily affect model discovery or switching functionality. The extension includes fallback mechanisms to improve resilience against such changes.
 
@@ -155,7 +157,7 @@ Do not include private conversation content, account credentials or authenticati
 
 ## License
 
-GPT Hot Keys is released under the [MIT License](LICENSE).
+GPT Hotkeys is released under the [MIT License](LICENSE).
 
 Copyright © 2026 Kuba Bolsa.
 
@@ -163,6 +165,6 @@ The trash and OpenAI logo icons are from [Phosphor Icons](https://github.com/pho
 
 ## Disclaimer
 
-GPT Hot Keys is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by OpenAI or Apple.
+GPT Hotkeys is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by OpenAI or Apple.
 
 ChatGPT and related trademarks belong to their respective owners.

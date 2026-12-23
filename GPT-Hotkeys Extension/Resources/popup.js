@@ -253,7 +253,7 @@
     try{
       const saved=await api.storage.local.get(['catalog','bindings','scanStatus','scanDiagnostic']);
       catalog=saved.catalog?.models?.some(m=>m.available&&m.levels.length)?saved.catalog:null;
-      entries=saved.bindings||[];showDiagnostic(saved.scanDiagnostic);
+      entries=saved.bindings??globalThis.ModelSwitcherStorage.defaultBindings();showDiagnostic(saved.scanDiagnostic);
       setStatus(saved.scanStatus||'Waiting for catalog…');
     }catch(e){setStatus('Storage read failed: '+e.message);}
     refresh();

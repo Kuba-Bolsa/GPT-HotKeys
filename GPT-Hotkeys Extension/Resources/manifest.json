@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "GPT Hot Keys",
+  "name": "GPT Hotkeys",
   "description": "Local keyboard shortcuts for the ChatGPT model picker",
-  "version": "1.0.0",
+  "version": "1.0",
   "icons": {
     "16": "icon-16.png",
     "32": "icon-32.png",
@@ -19,7 +19,7 @@
     "https://chatgpt.com/*"
   ],
   "action": {
-    "default_title": "GPT Hot Keys",
+    "default_title": "GPT Hotkeys",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon-16.png",

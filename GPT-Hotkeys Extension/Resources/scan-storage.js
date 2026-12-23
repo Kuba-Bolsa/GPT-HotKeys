@@ -20,6 +20,13 @@
       currentPosition:copy.currentPosition,truncated:true,
       note:'Full diagnostics available from the active ChatGPT tab.'};
   }
+  function defaultBindings() {
+    return ['Digit1','Digit2'].map(code=>({key:':S:A::'+code,model:'',effort:''}));
+  }
+  async function initializeBindings(local) {
+    const {bindings}=await local.get('bindings');
+    if(bindings===undefined)await local.set({bindings:defaultBindings()});
+  }
   async function persist(local,data) {
     // Diagnostic failure must never prevent a usable catalog from being saved.
     const result={catalogSaved:!data.catalog,statusSaved:false,diagnosticSaved:false,errors:[]};
@@ -42,5 +49,5 @@
     }
     return result;
   }
-  globalThis.ModelSwitcherStorage={size,compactDiagnostic,persist};
+  globalThis.ModelSwitcherStorage={size,compactDiagnostic,persist,defaultBindings,initializeBindings};
 })();

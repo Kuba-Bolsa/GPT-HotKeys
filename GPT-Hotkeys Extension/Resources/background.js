@@ -1,6 +1,9 @@
 (() => {
   const api=globalThis.browser||globalThis.chrome;
   const store=globalThis.ModelSwitcherStorage;
+  api.runtime.onInstalled?.addListener(({reason})=>{
+    if(reason==='install')return store.initializeBindings(api.storage.local).catch(console.error);
+  });
   // Serialized by scripting.executeScript; must remain self-contained.
   function readReactPicker() {
     const fail=(stage,error)=>({ok:false,stage,error});

@@ -47,16 +47,24 @@ const path=require('node:path');
     assert(msg.request.expiresAt>Date.now());
     if(loseFocus)focused=false;
     return result;
-  }},storage:{local:{get:async()=>({catalog:{models:[model]},bindings:[binding]})},onChanged:{addListener(){}}}};
-  let serial=0;const tasks=new Map();
+  }},storage:{local:{get:async()=>({catalog:{models:[model]},bindings:[binding,{key:':S:A::Digit1',model:'',effort:''},{key:':S:A::Digit2',model:'Sol',effort:''}]})},onChanged:{addListener(){}}}};
+  let serial=0;const tasks=new Map(),keyHandlers=[];
   // Do not execute automatic scan timers; the shortcut is the only operation under test.
-  const context={location:{href,pathname:'/c/test'},document:doc,window:{addEventListener(){}},navigator:{},browser:api,
+  const context={location:{href,pathname:'/c/test'},document:doc,window:{addEventListener(name,fn){if(name==='keydown')keyHandlers.push(fn);}},navigator:{},browser:api,
     ModelPicker:picker,ModelSwitcherLevels:L,ModelSwitcherPresentation:{start(){return {stop(){}};}},
     performance,Date,console,setTimeout:(fn,delay)=>{tasks.set(++serial,{fn,delay});return serial;},clearTimeout:id=>tasks.delete(id),setInterval(){}};
   vm.createContext(context);
   const code=fs.readFileSync(path.join(__dirname,'..','GPT-HotKeys Extension','Resources','content.js'),'utf8').replace(/\}\)\(\);\s*$/,'globalThis.testApply=apply;})();');
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','GPT-HotKeys Extension','Resources','banner-assets.js'),'utf8'),context);
   vm.runInContext(code,context);await Promise.resolve();await Promise.resolve();
+  for(const code of ['Digit1','Digit2']){
+    const event={isTrusted:true,shiftKey:true,altKey:true,code,
+      preventDefault(){assert.fail('Unassigned shortcut intercepted');},
+      stopImmediatePropagation(){assert.fail('Unassigned shortcut stopped');}};
+    keyHandlers.at(-1)(event);
+  }
+  assert.equal(messages.length,0);
+  assert.equal(notices.length,0);
   const live=async()=>(await handler({type:'model-switcher-current-scan'})).lastShortcut;
   const run=async()=>{await context.testApply(binding);assert.equal(opened,false);return live();};
   // Before verification returns, there must not be a success banner.
